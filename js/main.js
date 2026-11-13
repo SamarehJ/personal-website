@@ -32,6 +32,27 @@
   var viewport = document.getElementById("viewport");
   var room = document.getElementById("room");
   var roomImg = document.getElementById("room-img");
+
+  /* Which photo of the room: ?time= forces one (handy for previewing);
+     otherwise the visitor's local hour decides (ROOM_SCHEDULE in config).
+     Edit mode always traces on the standard daytime photo. */
+  function pickRoomTime() {
+    var forced = new URLSearchParams(window.location.search).get("time");
+    if (EDIT_MODE) return "day";
+    if (forced && ROOM_IMAGES[forced]) return forced;
+    var now = new Date();
+    var h = now.getHours() + now.getMinutes() / 60;
+    for (var i = 0; i < ROOM_SCHEDULE.length; i++) {
+      var s = ROOM_SCHEDULE[i];
+      var inRange = s.from < s.to ? (h >= s.from && h < s.to)
+                                  : (h >= s.from || h < s.to);
+      if (inRange) return s.time;
+    }
+    return "day";
+  }
+  var roomTime = pickRoomTime();
+  var roomSrc = ROOM_IMAGES[roomTime];
+  roomImg.src = roomSrc;
   var lookAround = document.getElementById("look-around");
 
   var doorOverlay = document.getElementById("door-overlay");
@@ -46,6 +67,7 @@
   var examineImage = document.getElementById("examine-image");
   var examineTitle = document.getElementById("examine-title");
   var examineText = document.getElementById("examine-text");
+  var examineBlurb = document.getElementById("examine-blurb");
   var examineActions = document.getElementById("examine-actions");
   var examineStay = document.getElementById("examine-stay");
 
@@ -230,6 +252,7 @@
         var shape = document.createElement("div");
         shape.className = "glow-shape";
         shape.style.clipPath = clip;
+        shape.style.backgroundImage = 'url("' + roomSrc + '")';  /* same photo as the room */
         layer.appendChild(shape);
         wrap.appendChild(layer);
       });
@@ -240,6 +263,7 @@
     });
 
     glowWraps[obj.id] = wraps;
+    if (obj.welcome) wraps.forEach(function (w) { w.classList.add("welcome-obj"); });
 
     /* The beckon mote — anchor (the point) → grow (the envelope) → mote (the
        light). Pointer-events are off (css) so clicks fall to the hitbox. */
@@ -254,6 +278,9 @@
       var mote = document.createElement("div");
       mote.className = "icon-mote";
       mote.innerHTML = RING_PING_SVG;
+      if (obj.welcome) {
+        icon.classList.add("welcome-obj");
+      }
       grow.appendChild(mote);
       icon.appendChild(grow);
       room.appendChild(icon);
@@ -271,9 +298,41 @@
     title.textContent = displayName(obj);
     title.style.left = ((left + right) / 2) + "%";
     title.style.top = top + "%";
+    if (obj.welcome) title.classList.add("welcome-obj");
     room.appendChild(title);
     titleEls[obj.id] = title;
   });
+
+  /* [2b] ─── THE CHAIR GOES FIRST ──────────────────────────────────────
+     Until the welcome is answered, the room is slightly dimmed everywhere
+     but the guest chair, the chair's name stays showing, and other objects
+     light up only faintly on hover (css, keyed off these two classes):
+       welcoming — from load until the welcome is answered
+       calm      — the first INTRO_CALM_SECONDS after stepping in: other
+                   objects don't react to hover at all (still clickable) */
+  var welcomeObj = ROOM_OBJECTS.filter(function (o) { return o.welcome; })[0];
+  if (welcomeObj) {
+    var wShapes = welcomeObj.shapes || [welcomeObj];
+    var wl = Math.min.apply(null, wShapes.map(function (s) { return s.hitbox[0]; }));
+    var wr = Math.max.apply(null, wShapes.map(function (s) { return s.hitbox[0] + s.hitbox[2]; }));
+    var wt = Math.min.apply(null, wShapes.map(function (s) { return s.hitbox[1]; }));
+    var wb = Math.max.apply(null, wShapes.map(function (s) { return s.hitbox[1] + s.hitbox[3]; }));
+    var wx = (wl + wr) / 2, wy = (wt + wb) / 2;
+
+    /* The dim: a soft vignette, clear around the chair, darker away from it. */
+    var dim = document.createElement("div");
+    dim.className = "room-dim";
+    var dimCfg = INTRO_DIM[roomTime] || INTRO_DIM.day;
+    dim.style.background =
+      "radial-gradient(ellipse " + ((wr - wl) * 1.1) + "% " + ((wb - wt) * 1.1) + "% at " +
+      wx + "% " + wy + "%, transparent " + (dimCfg.clear * 100) + "%, rgba(12, 8, 4, " +
+      dimCfg.strength + ") " + (dimCfg.full * 100) + "%)";
+    room.appendChild(dim);
+
+    /* Not in ?edit mode — tracing outlines needs the room at full light. */
+    if (!new URLSearchParams(window.location.search).has("edit"))
+      room.classList.add("welcoming", "calm");
+  }
 
   /* [3] ─── HIGHLIGHT MODEL ────────────────────────────────────────────
      The room's grammar:
@@ -365,7 +424,9 @@
 
   var lastFocus = null;   /* restore keyboard focus after a card closes */
 
-  function openExamine(obj) {
+  /* `expandBlurb` opens the card with the blurb already showing (the
+     directory's direct link to it). */
+  function openExamine(obj, expandBlurb) {
     lastFocus = document.activeElement;
 
     examineTitle.textContent = obj.title || obj.label;
@@ -384,6 +445,28 @@
        else opens a new tab. Either way the card closes first, so a later
        "Back to the room" returns to the room, not this popup. */
     examineActions.querySelectorAll(".btn-primary").forEach(function (b) { b.remove(); });
+
+    /* Optional blurb: a first button that swaps the short text for the
+       longer one, like About me's "read more". Always starts collapsed. */
+    examineText.hidden = false;
+    examineBlurb.hidden = true;
+    examineBlurb.textContent = "";
+    if (obj.blurb) {
+      renderParas(examineBlurb, obj.blurb.paragraphs);
+      var blurbBtn = document.createElement("button");
+      blurbBtn.className = "btn btn-primary";
+      blurbBtn.textContent = obj.blurb.label;
+      var showBlurb = function () {
+        examineText.hidden = true;
+        examineBlurb.hidden = false;
+        blurbBtn.hidden = true;
+        examineBackdrop.querySelector(".card").scrollTop = 0;
+      };
+      blurbBtn.addEventListener("click", showBlurb);
+      examineActions.insertBefore(blurbBtn, examineStay);
+      if (expandBlurb) showBlurb();
+    }
+
     (obj.links || []).forEach(function (link) {
       if (!link.url) return;
       var b = document.createElement("button");
@@ -400,7 +483,8 @@
     markVisited(obj.id);
     applyStandingState();               /* examining clears this shimmer */
     examineBackdrop.hidden = false;
-    examineStay.focus();
+    examineStay.focus({ preventScroll: true });   /* it's at the bottom of a long blurb */
+    examineBackdrop.querySelector(".card").scrollTop = 0;
   }
 
   examineStay.addEventListener("click", function () { closeModal(examineBackdrop); });
@@ -472,6 +556,7 @@
 
     state.welcomeSeen = true;
     state.choice = { tags: opt.tags, wander: !!opt.wander };
+    room.classList.remove("welcoming", "calm");
   }
 
   /* After the card closes: the chair stops beckoning and the visitor's
@@ -522,7 +607,8 @@
   whyClose.addEventListener("click", function () { closeModal(whyBackdrop); });
 
   /* Render a list of items into a container. A string becomes a .card-body
-     paragraph; a nested array becomes a bulleted list. */
+     paragraph; a nested array becomes a bulleted list (each point a string,
+     or { lead, text } for a bold lead-in); { heading } becomes a subheading. */
   function renderParas(container, items) {
     container.innerHTML = "";
     (items || []).forEach(function (item) {
@@ -531,10 +617,22 @@
         ul.className = "card-list";
         item.forEach(function (point) {
           var li = document.createElement("li");
-          li.textContent = point;
+          if (typeof point === "string") {
+            li.textContent = point;
+          } else {
+            var lead = document.createElement("strong");
+            lead.textContent = point.lead;
+            li.appendChild(lead);
+            li.appendChild(document.createTextNode(" " + point.text));
+          }
           ul.appendChild(li);
         });
         container.appendChild(ul);
+      } else if (item && item.heading) {
+        var h = document.createElement("h3");
+        h.className = "card-subheading";
+        h.textContent = item.heading;
+        container.appendChild(h);
       } else {
         var p = document.createElement("p");
         p.className = "card-body";
@@ -782,27 +880,39 @@
       (obj.title || obj.label);
     row.appendChild(name);
 
+    /* Links sit together on the right. With more than one, they stack into
+       a column, one per line (.dir-links-stacked). */
+    var links = document.createElement("span");
+    links.className = "dir-links";
+    row.appendChild(links);
+
+    if (obj.blurb) {
+      links.appendChild(makeDirLink(obj.blurb.label, "→",
+        function () { openExamine(obj, true); }));
+    }
+
     if (obj.links && obj.links.length) {
       obj.links.forEach(function (link) {
         if (!link.url) return;
         if (link.embed) {
-          row.appendChild(makeDirLink(link.label, "→", function () {
+          links.appendChild(makeDirLink(link.label, "→", function () {
             openWrapper(link.url, obj.title || obj.label);
           }));
         } else {
-          row.appendChild(makeDirLink(link.label, "↗", null, link.url));
+          links.appendChild(makeDirLink(link.label, "↗", null, link.url));
         }
       });
     } else if (obj.about) {
-      row.appendChild(makeDirLink(ABOUT.readMore || "Read about me", "→",
+      links.appendChild(makeDirLink(ABOUT.readMore || "Read about me", "→",
         function () { openAbout(obj); }));
     } else if (obj.contact) {
-      row.appendChild(makeDirLink("Get in touch", "→",
+      links.appendChild(makeDirLink("Get in touch", "→",
         function () { openContact(obj); }));
     } else if (obj.guestbook) {
-      row.appendChild(makeDirLink(GUESTBOOK.signLabel || "Sign the guest book", "→",
+      links.appendChild(makeDirLink(GUESTBOOK.signLabel || "Sign the guest book", "→",
         function () { openGuestbook(obj); }));
     }
+    if (links.children.length > 1) links.classList.add("dir-links-stacked");
     return row;
   }
 
@@ -1014,17 +1124,29 @@
 
   function updatePanHints() {
     var max = room.offsetWidth - viewport.clientWidth;
-    panHintLeft.classList.toggle("pan-hint-faded",
-      panHintsDismissed || viewport.scrollLeft <= 1);
-    panHintRight.classList.toggle("pan-hint-faded",
-      panHintsDismissed || viewport.scrollLeft >= max - 1);
+    panHintLeft.classList.toggle("pan-hint-faded", viewport.scrollLeft <= 1);
+    panHintRight.classList.toggle("pan-hint-faded", viewport.scrollLeft >= max - 1);
+    panHintLeft.classList.toggle("pan-hint-quiet", panHintsDismissed);
+    panHintRight.classList.toggle("pan-hint-quiet", panHintsDismissed);
   }
   viewport.addEventListener("scroll", updatePanHints, { passive: true });
 
+  /* Once the visitor has found panning (by dragging, swiping or tapping an
+     arrow) the arrows stop breathing and settle to a quiet resting state. */
   function fadePanHints() {
     panHintsDismissed = true;
     updatePanHints();
   }
+
+  /* Tapping an arrow glides the room most of a screen's width that way. */
+  function tapPan(dir) {
+    fadePanHints();
+    var max = room.offsetWidth - viewport.clientWidth;
+    var target = viewport.scrollLeft + dir * viewport.clientWidth * 0.6;
+    panTo(Math.min(max, Math.max(0, target)), 700);
+  }
+  panHintLeft.addEventListener("click", function () { tapPan(-1); });
+  panHintRight.addEventListener("click", function () { tapPan(1); });
 
   /* [8] ─── THE DOOR ──────────────────────────────────────────────────
      Sequence:  idle (slow one-way push toward the door)
@@ -1173,6 +1295,7 @@
       directoryOpen.classList.add("shown");
     });
     lookAround.focus();                  /* move focus off the (hidden) door */
+    setTimeout(function () { room.classList.remove("calm"); }, INTRO_CALM_SECONDS * 1000);
   }
 
   function beginEntrance() {

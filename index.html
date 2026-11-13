@@ -6,7 +6,6 @@
 <title>Samareh Jack</title>
 <meta name="description" content="The office of Samareh Jack. Come in, look around, click on things.">
 <link rel="preload" as="image" href="assets/door.jpg">
-<link rel="preload" as="image" href="assets/office.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Spectral:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -20,7 +19,7 @@
      ════════════════════════════════════════════════════════════════════ -->
 <div id="viewport" tabindex="-1">
   <div id="room" aria-label="My office. Objects in the room can be examined.">
-    <img id="room-img" src="assets/office.jpg" alt="A warm, book-lined home office with a wooden desk, an armchair, a green sofa, and a Persian rug." draggable="false">
+    <img id="room-img" alt="A warm, book-lined home office with a wooden desk, an armchair, a green sofa, and a Persian rug." draggable="false">
   </div>
 </div>
 
@@ -29,18 +28,18 @@
      on a small screen, so these chevrons hint it, then fade once the
      visitor pans for themselves.
      ════════════════════════════════════════════════════════════════════ -->
-<div id="pan-hint-left" class="pan-hint pan-hint-left" aria-hidden="true">
+<button type="button" id="pan-hint-left" class="pan-hint pan-hint-left" aria-label="Look left">
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M15 5l-7 7 7 7"/>
   </svg>
-</div>
-<div id="pan-hint-right" class="pan-hint pan-hint-right" aria-hidden="true">
+</button>
+<button type="button" id="pan-hint-right" class="pan-hint pan-hint-right" aria-label="Look right">
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M9 5l7 7-7 7"/>
   </svg>
-</div>
+</button>
 
 <!-- ════════════════════════════════════════════════════════════════════
      LOOK-AROUND BUTTON — re-pulses every hotspot on demand.
@@ -106,6 +105,7 @@
     <img id="examine-image" alt="" hidden>
     <h2 id="examine-title"></h2>
     <p class="card-body" id="examine-text"></p>
+    <div id="examine-blurb" hidden></div>
     <div class="card-actions" id="examine-actions">
       <button class="btn btn-quiet" id="examine-stay">Keep looking around</button>
     </div>

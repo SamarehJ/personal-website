@@ -58,6 +58,44 @@
    easier to spot; smaller = subtler. Applies to every object's icon. */
 const ICON_SIZE = 41;
 
+/* After the visitor steps into the room, the other objects ignore hover for
+   this many seconds (still clickable) so the guest chair gets the first look.
+   Once the welcome is answered, everything returns to normal. */
+const INTRO_CALM_SECONDS = 4;
+
+/* How the room is dimmed around the guest chair while the welcome is
+   unanswered, set separately for each ROOM_IMAGES version below.
+     strength  how dark it gets, 0 (no dim) to 1 (black)
+     clear     how far out from the chair stays untouched, as a fraction of
+               the way to the edge of the vignette. Smaller = the dim starts
+               closer to the chair, so nearby things (the desk lamp) dim too.
+     full      how far out the dim reaches full strength (1 = at the edge of
+               the vignette, smaller = it gets dark sooner and stays dark). */
+const INTRO_DIM = {
+  day:       { strength: 0.4, clear: 0.65, full: 1.0 },
+  afternoon: { strength: 0.5, clear: 0.4, full: 0.6 },
+  night:     { strength: 0.5, clear: 0.2,  full: 0.4 }
+};
+
+/* [0] ─── TIME OF DAY ──────────────────────────────────────────────────────
+   The room shows one of these photos, picked from the VISITOR'S OWN clock
+   (their browser's local time, with daylight saving already applied — no
+   location is asked for or sent anywhere). All versions must be the same
+   framing and size as office.jpg so the hitboxes and outlines still line up.
+   Add ?time=day, ?time=afternoon or ?time=night to the URL to force one. */
+const ROOM_IMAGES = {
+  day:       "assets/office.jpg",            /* the rest of the time */
+  afternoon: "assets/office-afternoon.png",
+  night:     "assets/office-night.png"
+};
+
+/* Hours on a 24-hour clock; `from` is included, `to` is not. A range may run
+   past midnight (21 → 5 means 9pm until 5am). Anything not covered = "day". */
+const ROOM_SCHEDULE = [
+  { time: "afternoon", from: 13, to: 17 },
+  { time: "night",     from: 21, to: 5 }
+];
+
 /* [1] ─── ROOM OBJECTS ─────────────────────────────────────────────────── */
 const ROOM_OBJECTS = [
   
@@ -68,9 +106,39 @@ const ROOM_OBJECTS = [
     label: "The computer",
     title: "My professional work",
     flavor:
-      "Where I've worked and what I've built — my resume and my " +
-      "LinkedIn, if you'd like the official record.",
+      "I come from software development, and what I do best is " +
+      "translate between people and technology: figuring out what's " +
+      "really going on, then building something to fix it or teaching " +
+      "people through it.",
     image: "assets/previews/work.jpg",
+    /* OPTIONAL — a first button that swaps the card text for a longer
+       blurb (like About me's "read more"). `paragraphs` is a list: a
+       string is a paragraph, { heading } a subheading, and a nested array
+       a bulleted list (points are strings, or { lead, text } for a bold
+       lead-in). */
+    blurb: {
+      label: "What I'm looking for",
+      paragraphs: [
+        "My background is in software development, and I genuinely enjoyed the puzzle-solving side of learning to code. But once I was doing it in the real world, I noticed I was always more interested in the problem the work was trying to solve, and the people it was trying to serve, than in the technical details themselves. Some of the work I look back on most fondly wasn't even the coding. It was the moments where I'd pause a meeting because people were talking past each other, or help a customer realize that what they were asking for wasn't actually what they needed. That kind of work, surfacing what's really going on so a group can act on it, is what I want to be doing more of. I'll go technical when it helps me translate or teach, but I'm not looking for roles where staying current on the tech is the point. I'm looking for work where understanding people, surfacing what's underneath, and helping things actually function better is the core of the job.",
+        "I'm a problem solver. What I'm best at is asking the right questions and ideating. Teaching is at the core of how I work: I never answer the question directly. I give people what they already know, in a way that lets them connect the dots themselves.",
+        "That points outward in roles like customer success, implementation, or business analyst. It's the same skill pointed inward in enablement, helping a team work better, or leading a group. I care more about the kind of work than which side of the house it's on.",
+        { heading: "What this looks like in practice" },
+        [
+          { lead: "Guiding people out of “stuck.”",
+            text: "I run a small accompaniment practice. In one case, a single session was enough: we worked out what was keeping the person in place, I offered a few things to try, and they moved forward on their own right after. The work is designed to end, and it succeeds when the client no longer needs me." },
+          { lead: "Noticing what goes unsaid.",
+            text: "In a recent conversation, I noticed the person I was talking with start to say something and then move past it. I came back and asked. It turned out to be the most valuable thing said in the whole conversation." },
+          { lead: "Running client work end to end.",
+            text: "At Peaceful Means, the consulting business I co-own, I handle project management, client relations, and communication strategy for work on dispute resolution, effective communication, and difficult conversations." },
+          { lead: "Delivering for nonprofits.",
+            text: "I project-managed a third-party impact assessment for an international women's empowerment organization: coordinated the stakeholders, built the timeline, drafted all communications, and delivered a report documenting measurable accomplishments. I've co-written impact reports like it, mainly the data portions plus organizing and editing." },
+          { lead: "Making hidden patterns visible.",
+            text: "I designed a research study that revealed unintentional discrimination patterns an organization's leadership didn't know existed. They initially resisted the findings, but the data visualizations made the patterns hard to dismiss, and the report got out and sparked a broader conversation." },
+          { lead: "Fixing the system, not just the symptom.",
+            text: "I found that two departments were labeling the same reference materials with incompatible systems, worked through the resistance, and got a unified system adopted. That ended days of back-and-forth on every review cycle." }
+        ]
+      ]
+    },
     links: [
       { label: "Read my resume",
         url: "assets/resume.pdf", embed: true },

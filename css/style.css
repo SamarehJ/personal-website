@@ -114,6 +114,12 @@ html, body {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.6s ease;
+  /* They're buttons now (tap to pan) — strip the browser's button look. */
+  background: none;
+  border: none;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 /* A soft, edgeless glow behind the glyph for legibility against busy parts
    of the photo — deliberately blurred with no border/shadow, so it reads
@@ -131,8 +137,14 @@ html, body {
 .pan-hint-right { right: 0.2rem; justify-content: flex-end; padding-right: 0.5rem; }
 /* The breathe animation only runs once inside — otherwise it'd override
    the opacity: 0 above and the glyphs would flicker through the door. */
-#viewport.inside ~ .pan-hint { animation: hint-breathe 2.8s ease-in-out infinite; }
-.pan-hint.pan-hint-faded { animation: none; opacity: 0 !important; }
+#viewport.inside ~ .pan-hint {
+  animation: hint-breathe 2.8s ease-in-out infinite;
+  pointer-events: auto;                /* tappable once you're inside */
+}
+/* Once the visitor has panned, the arrows stop breathing and rest quietly —
+   still there to tap. At a dead end (nowhere further to pan) that side goes. */
+#viewport.inside ~ .pan-hint.pan-hint-quiet { animation: none; opacity: 0.6; }
+.pan-hint.pan-hint-faded { animation: none; opacity: 0 !important; pointer-events: none !important; }
 
 @media (max-width: 700px) {
   .pan-hint { display: flex; }
@@ -332,7 +344,7 @@ body.editing .pan-hint { display: none; }
 .glow-shape {
   position: absolute;
   inset: 0;
-  background-image: url("../assets/office.jpg");
+  /* background-image (the same photo as the room) is set per time of day by main.js */
   background-size: 100% 100%;
   /* clip-path polygon comes from config; opaque, so it hides its own shadow
      inside the outline — leaving only the halo outside. */
@@ -440,6 +452,41 @@ body.editing .pan-hint { display: none; }
 }
 .obj-title.lit { opacity: 1; transform: translate(-50%, calc(-100% - 4px)); }
 
+/* ── THE CHAIR GOES FIRST ──────────────────────────────────────────────
+   Until the welcome is answered (#room.welcoming) the guest chair is the
+   one thing in the room that's lit and named:
+     • the room is dimmed everywhere but around the chair
+     • the chair's name stays showing instead of waiting for hover
+     • other objects light only faintly on hover
+   For the first few seconds (#room.calm) other objects don't react to
+   hover at all — they stay clickable, they just don't compete. Both
+   classes come off when the welcome is answered. */
+.room-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;                          /* above the photo, below glows */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.6s ease-in-out;
+}
+#room.welcoming .room-dim { opacity: 1; }
+
+#room.welcoming .obj-title.welcome-obj {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 4px));
+  font-size: 0.82rem;
+}
+
+/* Muted: other objects, hovered, glow faintly. */
+#room.welcoming .glow-wrap:not(.welcome-obj).lit .glow-hover { opacity: 0.3; }
+#room.welcoming .icon-anchor:not(.welcome-obj).lit .icon-grow { opacity: 0.45; }
+#room.welcoming .obj-title:not(.welcome-obj).lit { opacity: 0.6; }
+
+/* Calm: other objects, hovered, do nothing. (Declared after, so it wins.) */
+#room.calm .glow-wrap:not(.welcome-obj).lit .glow-hover { opacity: 0; }
+#room.calm .icon-anchor:not(.welcome-obj).lit .icon-grow { transform: scale(0); opacity: 0; }
+#room.calm .obj-title:not(.welcome-obj).lit { opacity: 0; transform: translate(-50%, -100%); }
+
 /* [6] ─── LOOK-AROUND BUTTON ──────────────────────────────────────────── */
 #look-around {
   position: fixed;
@@ -538,6 +585,19 @@ body.editing .pan-hint { display: none; }
   text-decoration: none;
 }
 .dir-link:hover { text-decoration: underline; }
+.dir-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.dir-links:empty { display: none; }
+/* Several links: a column on the right, one per line, the first level
+   with the name. */
+.dir-links-stacked {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+}
 
 /* [7] ─── CARDS ────────────────────────────────────────────────────────
    Examine cards and the welcome card share these styles. */
@@ -617,6 +677,10 @@ body.editing .pan-hint { display: none; }
   line-height: 1.55;
 }
 .card-list li { margin-bottom: 0.6rem; }
+.card-subheading {
+  margin: 1.4rem 0 0.7rem;
+  font-size: 1.1rem;
+}
 .card-list li::marker { color: var(--brass); }
 
 .card-actions {
@@ -1043,6 +1107,7 @@ body.editing.picking-icon #room { cursor: cell; }
   .icon-anchor.lit     .ping-ring { opacity: 0.6; }
   .icon-grow { transform: none !important; transition: opacity 0.3s ease; }
   .card { animation: none; }
+  .room-dim { transition: none; }
 }
 @keyframes door-fade-only {
   from { opacity: 1; }

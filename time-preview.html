@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time-of-day alignment check</title>
+<style>
+  body { margin: 0; background: #15100b; color: #f3e9d6; font: 14px/1.4 system-ui, sans-serif; }
+  #bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
+         padding: .6rem 1rem; background: rgba(21,16,11,.95); border-bottom: 1px solid #3a2a1c; }
+  #bar label { cursor: pointer; display: flex; gap: .35rem; align-items: center; }
+  #stage { position: relative; width: min(100vw, calc((100vh - 52px) * 2738 / 2298)); aspect-ratio: 2738 / 2298; margin: 0 auto; }
+  #stage img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #ghost { pointer-events: none; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  polygon { fill: rgba(255,217,138,.12); stroke: #ffd98a; stroke-width: .18; vector-effect: non-scaling-stroke; stroke-width: 1.5px; }
+  small { opacity: .7; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <strong>Version:</strong>
+  <label><input type="radio" name="v" value="assets/office.jpg" checked> Original</label>
+  <label><input type="radio" name="v" value="assets/office-afternoon.png"> Afternoon</label>
+  <label><input type="radio" name="v" value="assets/office-night.png"> Night</label>
+  <label><input type="checkbox" id="outlines" checked> Traced outlines</label>
+  <label>Ghost of original: <input type="range" id="ghostOp" min="0" max="100" value="0"></label>
+  <small>Outlines come from js/config.js. If they sit on the objects in every version, the images line up.</small>
+</div>
+<div id="stage">
+  <img id="main" src="assets/office.jpg" alt="">
+  <img id="ghost" src="assets/office.jpg" alt="" style="opacity:0">
+  <svg id="svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+</div>
+<script src="js/config.js"></script>
+<script>
+  var svg = document.getElementById("svg");
+  ROOM_OBJECTS.forEach(function (o) {
+    (o.shapes || [o]).forEach(function (s) {
+      if (!s.outline) return;
+      var p = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      p.setAttribute("points", s.outline.map(function (pt) { return pt[0] + "," + pt[1]; }).join(" "));
+      svg.appendChild(p);
+    });
+  });
+  document.querySelectorAll("input[name=v]").forEach(function (r) {
+    r.addEventListener("change", function () { document.getElementById("main").src = r.value; });
+  });
+  document.getElementById("outlines").addEventListener("change", function (e) {
+    svg.style.display = e.target.checked ? "" : "none";
+  });
+  document.getElementById("ghostOp").addEventListener("input", function (e) {
+    document.getElementById("ghost").style.opacity = e.target.value / 100;
+  });
+</script>
+</body>
+</html>
