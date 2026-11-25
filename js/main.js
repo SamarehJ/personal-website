@@ -64,7 +64,6 @@
   var doorLeafPlate = document.getElementById("door-leaf-plate"); /* on the swing */
 
   var examineBackdrop = document.getElementById("examine-backdrop");
-  var examineImage = document.getElementById("examine-image");
   var examineTitle = document.getElementById("examine-title");
   var examineText = document.getElementById("examine-text");
   var examineBlurb = document.getElementById("examine-blurb");
@@ -432,14 +431,6 @@
     examineTitle.textContent = obj.title || obj.label;
     examineText.textContent = obj.flavor || "";
 
-    /* Preview image: show if configured; hide itself if missing. */
-    examineImage.hidden = true;
-    if (obj.image) {
-      examineImage.onload = function () { examineImage.hidden = false; };
-      examineImage.onerror = function () { examineImage.hidden = true; };
-      examineImage.src = obj.image;
-    }
-
     /* Rebuild this card's link buttons. An empty url is simply not shown.
        embed:true opens the link INSIDE the office (the wrapper); everything
        else opens a new tab. Either way the card closes first, so a later
@@ -535,6 +526,12 @@
       welcomeOptions.appendChild(b);
     });
 
+    /* Coming back to the chair starts the tour over: forget what's been
+       visited so everything relevant to the (possibly new) answer
+       shimmers again. */
+    state.visited = [];
+    applyStandingState();
+
     welcomeBackdrop.hidden = false;
   }
 
@@ -572,6 +569,33 @@
         .filter(function (o) { return !o.welcome; })
         .map(function (o) { return o.id; }));
     }
+    calmUntilRelevantSettles();
+  }
+
+  /* For a few seconds after the welcome closes, everything NOT relevant to
+     the visitor's answer ignores hover (css: #room.calm-after, keyed off the
+     .for-you class), so the objects that are for them aren't competing with
+     anything. Same idea as the intro calm. A wanderer has no relevant
+     objects (they get the all-over pulse instead), so there's nothing to
+     protect and nothing is muted. */
+  var answerCalmTimer = null;
+  function calmUntilRelevantSettles() {
+    var choice = visitorChoice();
+    var seen = visited();
+    var any = false;
+    ROOM_OBJECTS.forEach(function (obj) {
+      var forYou = !!choice && !choice.wander &&
+        isRelevant(obj, choice) && seen.indexOf(obj.id) === -1;
+      if (forYou) any = true;
+      [].concat(glowWraps[obj.id], iconEls[obj.id], titleEls[obj.id])
+        .forEach(function (el) { if (el) el.classList.toggle("for-you", forYou); });
+    });
+    clearTimeout(answerCalmTimer);
+    if (!any) { room.classList.remove("calm-after"); return; }
+    room.classList.add("calm-after");
+    answerCalmTimer = setTimeout(function () {
+      room.classList.remove("calm-after");
+    }, ANSWER_CALM_SECONDS * 1000);
   }
 
   welcomeDone.addEventListener("click", function () {

@@ -487,6 +487,14 @@ body.editing .pan-hint { display: none; }
 #room.calm .icon-anchor:not(.welcome-obj).lit .icon-grow { transform: scale(0); opacity: 0; }
 #room.calm .obj-title:not(.welcome-obj).lit { opacity: 0; transform: translate(-50%, -100%); }
 
+/* The same calm for a few seconds after the welcome is answered
+   (#room.calm-after): everything NOT relevant to the visitor's answer
+   (those carry .for-you) ignores hover, so the relevant objects get the
+   first look. The guest chair counts as not relevant by then. */
+#room.calm-after .glow-wrap:not(.for-you).lit .glow-hover { opacity: 0; }
+#room.calm-after .icon-anchor:not(.for-you).lit .icon-grow { transform: scale(0); opacity: 0; }
+#room.calm-after .obj-title:not(.for-you).lit { opacity: 0; transform: translate(-50%, -100%); }
+
 /* [6] ─── LOOK-AROUND BUTTON ──────────────────────────────────────────── */
 #look-around {
   position: fixed;
@@ -633,18 +641,6 @@ body.editing .pan-hint { display: none; }
   from { transform: translateY(10px) scale(0.98); opacity: 0; }
   to   { transform: none; opacity: 1; }
 }
-
-/* Optional preview image at the top of an examine card.
-   Drop files in assets/previews/ — see README. */
-#examine-image {
-  display: block;
-  width: calc(100% + 3.6rem);
-  margin: -1.6rem -1.8rem 1.1rem;   /* bleed to the card's edges */
-  max-height: 14rem;
-  object-fit: cover;
-  border-bottom: 1px solid var(--parchment-edge);
-}
-#examine-image[hidden] { display: none; }
 
 .eyebrow {
   margin: 0 0 0.35rem;

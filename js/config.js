@@ -17,9 +17,6 @@
             readers and the editor — visitors see `title` instead)
    title    the examine-card heading: what this is ABOUT
    flavor   the card text — your voice, speaking to the visitor
-   image    optional preview at the top of the card. Put a screenshot
-            or logo at this path; if the file doesn't exist yet, the
-            card simply shows without an image. (See README.)
    links    the card's buttons: { label, url, embed }. An empty url hides
             that button until you fill it in. Add `embed: true` to open the
             link INSIDE the office (a framed panel with a "Back to the room"
@@ -63,6 +60,12 @@ const ICON_SIZE = 41;
    Once the welcome is answered, everything returns to normal. */
 const INTRO_CALM_SECONDS = 4;
 
+/* The same idea once the welcome is answered: for this many seconds after the
+   welcome card closes, objects that AREN'T relevant to the visitor's answer
+   ignore hover (still clickable), so what is relevant gets the first look.
+   The relevant objects respond to hover as normal. */
+const ANSWER_CALM_SECONDS = 4;
+
 /* How the room is dimmed around the guest chair while the welcome is
    unanswered, set separately for each ROOM_IMAGES version below.
      strength  how dark it gets, 0 (no dim) to 1 (black)
@@ -85,8 +88,8 @@ const INTRO_DIM = {
    Add ?time=day, ?time=afternoon or ?time=night to the URL to force one. */
 const ROOM_IMAGES = {
   day:       "assets/office.jpg",            /* the rest of the time */
-  afternoon: "assets/office-afternoon.png",
-  night:     "assets/office-night.png"
+  afternoon: "assets/office-afternoon.jpg",
+  night:     "assets/office-night.jpg"
 };
 
 /* Hours on a 24-hour clock; `from` is included, `to` is not. A range may run
@@ -110,7 +113,6 @@ const ROOM_OBJECTS = [
       "translate between people and technology: figuring out what's " +
       "really going on, then building something to fix it or teaching " +
       "people through it.",
-    image: "assets/previews/work.jpg",
     /* OPTIONAL — a first button that swaps the card text for a longer
        blurb (like About me's "read more"). `paragraphs` is a list: a
        string is a paragraph, { heading } a subheading, and a nested array
@@ -163,7 +165,6 @@ outline: [
       "before any decision, the group finds what it actually shares — " +
       "not what's urgent, not what's loudest — and builds on that " +
       "common ground.",
-    image: "assets/previews/consensus.jpg",
     links: [
       { label: "Find common ground",
         url: "https://consensus.samarehjack.com", embed: true }
@@ -197,7 +198,6 @@ outline: [
       "Short-term support for when something feels stuck. I walk alongside you while you " +
       "figure out what you actually want and how to act on it. The work " +
       "is designed to end: as your own clarity returns, I step away.",
-    image: "assets/previews/accompany.jpg",
     links: [
       { label: "See if it fits",
         url: "https://accompany.samarehjack.com", embed: true }
@@ -220,7 +220,6 @@ outline: [
       "want to hear, and substitutes for the human connection it should " +
       "be encouraging. I believe an AI built values-first from the " +
       "ground up can truly serve people — and I'm setting out to prove it.",
-    image: "assets/previews/creedal.jpg",
     links: [
       { label: "Read where I'm starting",
         url: "https://ai.samarehjack.com", embed: true }
@@ -255,7 +254,6 @@ outline: [
       "Free and low-cost family events near home — Madison, Wisconsin " +
       "for now. No planning, no digging through feeds: see what's on, " +
       "grab your coat, and just show up. Currently in development - not fully populated or functioning yet.",
-    image: "assets/previews/justshowup.jpg",
     links: [
       { label: "See what's on",
         url: "https://justshowup.fyi", embed: true }
@@ -295,7 +293,6 @@ outline: [
       "make things I hope will improve people's lives or bring them joy. " +
       "If something in this room has done that for you, you can put the " +
       "kettle on for the next cup.",
-    image: "assets/previews/tea.jpg",
     links: [
       { label: "Put the kettle on",
         url: "https://buymeacoffee.com/samarehjack" }   
