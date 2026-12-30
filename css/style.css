@@ -714,6 +714,16 @@ body.editing .pan-hint { display: none; }
 }
 .btn-quiet:hover { background: rgba(120, 90, 40, 0.08); }
 
+.option-prompt {
+  margin: 0 0 0.6rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--walnut);
+}
+
+/* The options have to read as buttons at rest, without hover (touch has
+   none): brass edge and a raised lip like .btn-primary. No arrow: a click
+   only selects; "Look around" is what moves on. */
 .option-list {
   display: flex;
   flex-direction: column;
@@ -721,30 +731,44 @@ body.editing .pan-hint { display: none; }
   margin-bottom: 1rem;
 }
 .option-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
   font-family: var(--font-body);
   font-size: 1rem;
   text-align: left;
   padding: 0.7em 1em;
-  background: rgba(255, 252, 245, 0.55);
-  border: 1px solid var(--parchment-edge);
+  background: #fffaf0;
+  border: 1px solid var(--brass);
   border-radius: 3px;
+  box-shadow: 0 2px 0 var(--brass);
   color: var(--ink);
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
 }
-.option-list button:hover {
-  border-color: var(--brass);
-  background: rgba(255, 250, 235, 0.9);
-  transform: translateX(2px);
+/* The chosen option's checkmark. Its space is held from the start so the
+   text doesn't rewrap when it appears. */
+.option-list button::after {
+  content: "\2713" / "";
+  flex: none;
+  color: var(--hibiscus);
+  visibility: hidden;
 }
-/* The chosen option stays highlighted; the menu stays live so it can be
+.option-list button:hover {
+  background: #fff1cf;
+}
+.option-list button:active { transform: translateY(1px); }
+/* The chosen option stays highlighted, pressed in and checked; the menu stays live so it can be
    changed. */
 .option-list button.selected {
-  border-color: var(--brass);
-  background: rgba(255, 244, 214, 0.95);
-  color: var(--ink);
+  border-color: var(--hibiscus);
+  background: #ffedbd;
+  box-shadow: none;
+  transform: translateY(2px);
   font-weight: 500;
 }
+.option-list button.selected::after { visibility: visible; }
 
 .footnote {
   margin: 0.9rem 0 0;

@@ -76,6 +76,7 @@
   var welcomeOptions = document.getElementById("welcome-options");
   var welcomeResponse = document.getElementById("welcome-response");
   var welcomeActions = document.getElementById("welcome-actions");
+  var welcomePrompt = document.getElementById("welcome-prompt");
   var welcomeDone = document.getElementById("welcome-done");
 
   var whyBackdrop = document.getElementById("why-backdrop");
@@ -514,6 +515,8 @@
     welcomeTitle.textContent = WELCOME_INTRO.title;
     welcomeIntro.textContent = WELCOME_INTRO.intro;
     welcomeIntro.hidden = false;
+    welcomePrompt.textContent = WELCOME_INTRO.prompt;
+    welcomePrompt.hidden = false;
     welcomeResponse.hidden = true;
     welcomeActions.hidden = true;
     welcomeOptions.hidden = false;
@@ -546,6 +549,7 @@
     });
     welcomeTitle.textContent = WELCOME_INTRO.answered;
     welcomeIntro.hidden = true;
+    welcomePrompt.hidden = true;
     welcomeResponse.textContent = opt.response;
     welcomeResponse.hidden = false;
     welcomeActions.hidden = false;

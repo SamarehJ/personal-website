@@ -344,6 +344,7 @@ const WELCOME_INTRO = {
   intro:
     "Here you'll find a casual collection of some of my ideas, " +
     "projects, and offerings. What are you interested in today?",
+  prompt: "Choose one:",   /* bold line right above the options */
   answered: "Glad you're here."
 };
 
