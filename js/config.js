@@ -480,6 +480,9 @@ const GUESTBOOK = {
     "stopping by.",
   entries: [
   
+    { note: "Hi Samareh! Cool website!",
+      name: "Tim Bassett", link: "", date: "14 November 2026" },
+
     { note: "Yay, Samareh! I'm so happy to learn about (and experience!) all of the beautiful ways you share your gifts with the world. Thank you for making your projects easily legible in this space and for continuing to be you. What an infinite blessing.",
       name: "Leah Fulmer", link: "", date: "4 July 2026" },
 
